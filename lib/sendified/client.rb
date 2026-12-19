@@ -1,4 +1,3 @@
-require "base64"
 require "json"
 require "net/http"
 require "time"
@@ -71,7 +70,7 @@ module Sendified
           body["attachments"] = body["attachments"].map do |input_attachment|
             attachment = input_attachment.transform_keys(&:to_s)
             content = attachment.fetch("content")
-            attachment["content"] = Base64.strict_encode64(content) if content.encoding == Encoding::BINARY
+            attachment["content"] = [content].pack("m0") if content.encoding == Encoding::BINARY
             attachment
           end
         end
