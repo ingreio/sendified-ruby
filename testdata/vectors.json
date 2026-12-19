@@ -1,0 +1,368 @@
+{
+  "http": [
+    {
+      "name": "email",
+      "request": {
+        "method": "POST",
+        "path": "/v1/emails",
+        "headers": {
+          "Authorization": "Bearer conformance-key",
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "email-idempotency"
+        },
+        "body": {
+          "from": "sender@example.com",
+          "to": [
+            "ada@example.com",
+            "grace@example.com"
+          ],
+          "cc": "cc@example.com",
+          "bcc": [
+            "bcc@example.com"
+          ],
+          "replyTo": "reply@example.com",
+          "subject": "Hello",
+          "text": "Body",
+          "html": "<p>Body</p>",
+          "headers": {
+            "X-Example": "conformance"
+          },
+          "attachments": [
+            {
+              "filename": "raw.bin",
+              "content": "AAEC/w==",
+              "contentType": "application/octet-stream"
+            },
+            {
+              "filename": "already-encoded.txt",
+              "content": "aGVsbG8="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "eml_1",
+          "status": "sent",
+          "providerId": "ses_1"
+        }
+      },
+      "attachmentBytes": [
+        0,
+        1,
+        2,
+        255
+      ]
+    },
+    {
+      "name": "push",
+      "request": {
+        "method": "POST",
+        "path": "/v1/push",
+        "headers": {
+          "Authorization": "Bearer conformance-key",
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "push-idempotency"
+        },
+        "body": {
+          "app": "example",
+          "platform": "apns",
+          "token": "fixture-push-ok",
+          "sandbox": false,
+          "alert": {
+            "title": "Hello",
+            "subtitle": "Update",
+            "body": "Body"
+          },
+          "badge": 0,
+          "refresh": true,
+          "category": "message",
+          "threadId": "thread",
+          "collapseId": "collapse",
+          "data": {
+            "count": 3,
+            "extra": [
+              true,
+              null
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "psh_1",
+          "status": "delivered"
+        }
+      }
+    },
+    {
+      "name": "message",
+      "request": {
+        "method": "GET",
+        "path": "/v1/messages/eml_1%2Fwhite%20space%3F%23%25",
+        "headers": {
+          "Authorization": "Bearer conformance-key",
+          "Accept": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "message": {
+            "id": "eml_1/white space?#%",
+            "orgId": "org_1",
+            "appId": "app_1",
+            "environment": "test",
+            "channel": "email",
+            "idempotencyKey": "email-idempotency",
+            "sender": "sender@example.com",
+            "recipientRef": "ada@example.com",
+            "subject": "Hello",
+            "sandboxBodyJson": "{\"text\":\"Body\"}",
+            "providerMessageId": "ses_1",
+            "status": "sent",
+            "errorCode": "fixture_error",
+            "createdAt": 1797292800,
+            "updatedAt": 1797292801
+          },
+          "events": [
+            {
+              "id": "evt_1",
+              "messageId": "eml_1/white space?#%",
+              "orgId": "org_1",
+              "eventType": "accepted",
+              "providerEventId": "provider_evt_1",
+              "detailJson": "{\"accepted\":true}",
+              "createdAt": 1797292801
+            }
+          ]
+        }
+      },
+      "messageId": "eml_1/white space?#%"
+    },
+    {
+      "name": "invalid_token",
+      "request": {
+        "method": "POST",
+        "path": "/v1/push",
+        "headers": {
+          "Authorization": "Bearer conformance-key",
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "platform": "apns",
+          "token": "fixture-push-gone"
+        }
+      },
+      "response": {
+        "status": 410,
+        "headers": {},
+        "body": {
+          "error": "invalid_token",
+          "reason": "Unregistered",
+          "id": "psh_gone"
+        }
+      }
+    },
+    {
+      "name": "recipient_suppressed",
+      "request": {
+        "method": "POST",
+        "path": "/v1/emails",
+        "headers": {
+          "Authorization": "Bearer conformance-key",
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "from": "sender@example.com",
+          "to": "blocked@example.com",
+          "subject": "Hello",
+          "text": "Body"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {},
+        "body": {
+          "error": "recipient_suppressed",
+          "id": "eml_suppressed",
+          "suppressed": [
+            "blocked@example.com"
+          ]
+        }
+      }
+    },
+    {
+      "name": "rate_limited",
+      "request": {
+        "method": "POST",
+        "path": "/v1/push",
+        "headers": {
+          "Authorization": "Bearer conformance-key",
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "platform": "fcm",
+          "token": "fixture-push-rate"
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "Retry-After": "30"
+        },
+        "body": {
+          "error": "rate_limited",
+          "reason": "Quota exceeded"
+        }
+      },
+      "retryAfter": 30
+    },
+    {
+      "name": "rate_limited_expired_http_date_overrides_body",
+      "request": {
+        "method": "POST",
+        "path": "/v1/push",
+        "headers": {
+          "Authorization": "Bearer conformance-key",
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "platform": "fcm",
+          "token": "fixture-push-rate"
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "Retry-After": "Sun, 06 Nov 1994 08:49:37 GMT"
+        },
+        "body": {
+          "error": "rate_limited",
+          "retryAfter": 90
+        }
+      },
+      "retryAfter": 0
+    },
+    {
+      "name": "rate_limited_body_fallback",
+      "request": {
+        "method": "POST",
+        "path": "/v1/push",
+        "headers": {
+          "Authorization": "Bearer conformance-key",
+          "Accept": "application/json",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "platform": "fcm",
+          "token": "fixture-push-rate"
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {},
+        "body": {
+          "error": "rate_limited",
+          "retryAfter": 90
+        }
+      },
+      "retryAfter": 90
+    }
+  ],
+  "webhook": {
+    "secret": "whsec_test_sendified_secret",
+    "timestamp": 1797292800,
+    "payload": "{\"id\":\"evt_1\",\"type\":\"email.delivered\"}",
+    "cases": [
+      {
+        "name": "valid",
+        "signature": "t=1797292800,v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797293100
+      },
+      {
+        "name": "invalid",
+        "signature": "t=1797292800,v1=0000000000000000000000000000000000000000000000000000000000000000",
+        "now": 1797292800,
+        "error": "invalid_signature"
+      },
+      {
+        "name": "rotated",
+        "signature": "t=1797292800,v1=0000000000000000000000000000000000000000000000000000000000000000,v1=65B45A3DCB7238B9FF1965642B48D7204B07051BC582767EEFD60538A49F8A38",
+        "now": 1797292800
+      },
+      {
+        "name": "tampered",
+        "signature": "t=1797292800,v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797292800,
+        "payload": "{\"id\":\"evt_1\",\"type\":\"email.delivered\"}\n",
+        "error": "invalid_signature"
+      },
+      {
+        "name": "expired",
+        "signature": "t=1797292800,v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797293101,
+        "error": "timestamp_expired"
+      },
+      {
+        "name": "future",
+        "signature": "t=1797292800,v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797292499,
+        "error": "timestamp_expired"
+      },
+      {
+        "name": "custom",
+        "signature": "t=1797292800,v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797293101,
+        "toleranceSeconds": 301
+      },
+      {
+        "name": "disabled",
+        "signature": "t=1797292800,v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797302799,
+        "toleranceSeconds": -1
+      },
+      {
+        "name": "missing_header",
+        "signature": "",
+        "now": 1797292800,
+        "error": "invalid_signature"
+      },
+      {
+        "name": "missing_timestamp",
+        "signature": "v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797292800,
+        "error": "invalid_signature"
+      },
+      {
+        "name": "malformed_timestamp",
+        "signature": "t=broken,v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797292800,
+        "error": "invalid_signature"
+      },
+      {
+        "name": "conflicting_timestamp",
+        "signature": "t=1797292800,t=1797292801,v1=65b45a3dcb7238b9ff1965642b48d7204b07051bc582767eefd60538a49f8a38",
+        "now": 1797292800,
+        "error": "invalid_signature"
+      },
+      {
+        "name": "malformed_signature",
+        "signature": "t=1797292800,v1=xyz",
+        "now": 1797292800,
+        "error": "invalid_signature"
+      }
+    ]
+  }
+}
